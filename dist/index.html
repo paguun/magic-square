@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f0e8"><title>魔方陣 練習室 | Magic Square</title><style>
+:root{color-scheme:light;--ink:#233b3a;--paper:#f5f2e9;--line:#cbd3cb;--accent:#146b58;--blue:#d7e8f2;--orange:#f6dfbf;font-family:system-ui,-apple-system,"Hiragino Sans",Meiryo,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.65}main{max-width:920px;margin:auto;padding:24px clamp(12px,3vw,32px) 40px}header{border-top:5px solid var(--accent);padding:20px 0 12px}h1{font-size:clamp(26px,5vw,38px);margin:0;letter-spacing:.08em}h2{font-size:1.25rem;margin:0 0 8px}h3{font-size:1.05rem;margin:0 0 6px}p{margin:.4em 0 1em}small,.muted{color:#526963}header small{letter-spacing:.18em;font-size:12px}nav,.controls{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}button{font:inherit;cursor:pointer;border:1px solid #aabbb2;border-radius:8px;background:#fffdf7;color:var(--ink);padding:8px 13px;line-height:1.3;touch-action:manipulation}button:hover:not(:disabled){border-color:var(--accent);background:#e9f2eb}button:focus-visible{outline:3px solid #c08020;outline-offset:2px}button.active,button.primary{background:var(--accent);color:white;border-color:var(--accent)}button.active:hover,button.primary:hover{background:#0d5948;color:white}button:disabled{opacity:.45;cursor:default}.panel{background:#fffdf8;border:1px solid #d8ded5;border-radius:16px;padding:clamp(10px,3vw,24px);margin-top:16px;box-shadow:0 4px 18px #173e3010}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bar h2{margin:0}.board{container-type:inline-size;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) minmax(28px,.65fr);gap:3px;max-width:640px;margin:18px auto 0;align-items:center}.cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:0;min-width:0;min-height:0;border:1px solid #b9c9c1;border-radius:4px;background:#fffefa;font-size:clamp(7px,calc(100cqw / var(--n) / 2.3),25px);font-variant-numeric:tabular-nums;line-height:1}.q0{background:#edf5fa}.q1{background:#f9f0df}.q2{background:#f3edf7}.q3{background:#eaf4e8}.cell.cuttop{border-top:3px solid #526963}.cell.cutleft{border-left:3px solid #526963}.cell.marked{background:#d7ebdd;border-color:#76a78e}.cell.last{background:#146b58;color:white}.cell.hint{background:#ffe1a1;border-color:#b77a0d}.cell.wrong{background:#fce1de;border-color:#c04d43}.sum{text-align:center;font-size:clamp(6px,calc(100cqw / var(--n) / 4),14px);font-variant-numeric:tabular-nums;color:#80644a}.sum.good{color:#146b58;font-weight:650}.map .cell{font-size:clamp(8px,calc(85cqw / var(--n) / 2),21px);border-radius:1px}.cell.leftmark{background:#9bc5e2}.cell.rightmark{background:#eec18a}.board.map{gap:1px}.map .cuttop,.map .cutleft{border-width:2px}.notice{background:#eef3ed;border-left:4px solid #669580;padding:12px 14px;margin:14px 0;min-height:50px;border-radius:5px}.notice.error{background:#fcece9;border-color:#bc5147}progress{width:100%;height:7px;accent-color:var(--accent);display:block;margin-top:12px}.diags{text-align:center;font-size:14px;color:#526963;margin-top:7px}.guidegrid{display:grid;gap:12px}.guidegrid article{border:1px solid #d8ded5;border-radius:10px;padding:15px;background:#fffefa}.guidegrid ol{padding-left:1.5em}.small{font-size:14px;margin:3px}.legend{display:flex;gap:18px;justify-content:center;font-size:13px}.legend span:before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;background:#9bc5e2}.legend span:last-child:before{background:#eec18a}footer{margin-top:16px;font-size:12px;color:#526963;text-align:center}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:500px){main{padding:12px 9px 24px}button{padding:8px 9px;font-size:14px}.board{gap:2px}.cell{border-radius:3px}.panel{padding:10px}.controls{gap:5px}.map .cell{border-width:.5px}} 
+</style></head><body><main><header><small>MAGIC SQUARE · 数学の構成法</small><h1>魔方陣 練習室</h1><p class="muted">作って覚える、見て理解する。3つの構成法。</p></header><nav id="modes" aria-label="モード"></nav><nav id="sizes" aria-label="魔方陣の次数"></nav><section id="game" class="panel"><div class="bar"><h2 id="boardtitle"></h2><span id="meta" class="muted"></span><button id="sumToggle" type="button">和を隠す</button></div><nav id="rulesizes" aria-label="交換位置の次数" hidden></nav><progress id="progress"></progress><div id="board" class="board"></div><div id="diags" class="diags"></div><div id="legend" class="legend" hidden><span>左側の交換</span><span>右側の交換</span></div><div id="message" class="notice" role="status" aria-live="polite"></div><div id="actions" class="controls"></div></section><section id="guide" class="panel" hidden></section><footer>練習の進捗はこのブラウザに保存されます。 · <a href="https://github.com/paguun/magic-square">GitHub</a></footer></main><script>
+function model(n){
+  const type=n%2?"odd":n%4===0?"double":"single", m=n/2,k=(n-2)/4, goal=n*(n*n+1)/2;
+  function path(s){const a=[];let r=0,c=(s-1)/2;for(let v=1;v<=s*s;v++){a.push(r*s+c);if(v%s===0)r=(r+1)%s;else{r=(r+s-1)%s;c=(c+1)%s}}return a}
+  const seq=Array.from({length:n*n},(_,i)=>i+1), p=type==="odd"?path(n):[];
+  let initial=type==="odd"?seq.map(()=>0):seq.slice(), bands=[], targets=[];
+  if(type==="double"){targets=seq.map(v=>v-1).filter(i=>{let r=Math.floor(i/n)%4,c=i%n%4;return r===c||r+c===3})}
+  if(type==="single"){
+    const b=Array(m*m).fill(0);path(m).forEach((i,j)=>b[i]=j+1);
+    initial=seq.map(v=>{let i=v-1,r=Math.floor(i/n),c=i%n;return b[(r%m)*m+c%m]+m*m*[[0,2],[3,1]][Math.floor(r/m)][Math.floor(c/m)]});
+    bands=seq.slice(0,n*m).map(v=>v-1).filter(i=>i%n<k||i%n>=n-k+1);
+    targets=bands.filter(i=>i!==k*n).concat(k*n+k).sort((a,b)=>a-b);
+  }
+  const canonical=i=>type==="single"?i%(n*n/2):i;
+  function board(done){let a=initial.slice();if(type==="odd")done.forEach((i,j)=>a[i]=j+1);else if(type==="double")done.forEach(i=>a[i]=n*n+1-a[i]);else done.forEach(i=>{let j=i+n*m;[a[i],a[j]]=[a[j],a[i]]});return a}
+  function sums(a){let rows=[],cols=[],d=[0,0];for(let r=0;r<n;r++){let x=0,y=0;for(let c=0;c<n;c++){x+=a[r*n+c];y+=a[c*n+r]}rows.push(x);cols.push(y);d[0]+=a[r*n+r];d[1]+=a[r*n+n-1-r]}return {rows,cols,d}}
+  function valid(a){let s=sums(a);return new Set(a).size===n*n&&a.every(v=>Number.isInteger(v)&&v>=1&&v<=n*n)&&[...s.rows,...s.cols,...s.d].every(v=>v===goal)}
+  return {n,type,m,k,goal,p,initial,bands,targets,canonical,board,sums,valid,all:type==="odd"?p:targets};
+}
+(function app(){
+ const $=id=>document.getElementById(id), sizes=[3,5,7,4,8,6,10], methods={odd:"シャム法",double:"補数反転法",single:"ストレイチー法"};
+ let saved={};try{saved=JSON.parse(localStorage.getItem("magic-square-v1")||"{}")||{}}catch{}
+ let n=3,mode="practice",ruleN=6,step=0,hint=false,wrong=-1,msg="",showSums=true;
+ function save(){try{localStorage.setItem("magic-square-v1",JSON.stringify(saved))}catch{}}
+ function record(x){let a=saved[x.n];if(!Array.isArray(a))return [];let seen=new Set();return a.filter((i,j)=>Number.isInteger(i)&&!seen.has(i)&&(x.type==="odd"?x.p[j]===i:x.targets.includes(i))&&seen.add(i))}
+ function select(s){n=s;step=0;hint=false;wrong=-1;msg="";render()}
+ function setMode(s){mode=s;step=0;hint=false;wrong=-1;msg="";render()}
+ function button(label,fn,cls="",disabled=false){let b=document.createElement("button");b.type="button";b.textContent=label;b.className=cls;b.disabled=disabled;b.addEventListener("click",fn);return b}
+ function put(id,...nodes){$(id).replaceChildren(...nodes)}
+ function text(id,v){$(id).textContent=v}
+ function move(i){let x=model(n),a=record(x),c=x.canonical(i);if(a.includes(c)||a.length===x.all.length)return;let ok=x.type==="odd"?x.p[a.length]===i:x.targets.includes(c);if(ok){saved[n]=[...a,c];save();hint=false;wrong=-1;msg=""}else{wrong=i;msg="そこではありません。もう一度考えてみましょう。"}render();let b=$("board").querySelector('[data-i="'+i+'"]');if(b)b.focus({preventScroll:true})}
+ function undo(){let x=model(n),a=record(x);saved[n]=a.slice(0,-1);save();hint=false;wrong=-1;msg="";render()}
+ function reset(){saved[n]=[];save();hint=false;wrong=-1;msg="";render()}
+ function stepMax(x){return x.type==="odd"?x.n*x.n:x.type==="double"?2:2}
+ function stepData(x){if(x.type==="odd")return {a:x.board(x.p.slice(0,step)),mark:step?[x.p[step-1]]:[],desc:step===0?"最上段の中央から始めます。":step===1?"最上段の中央に1を置きます。":(step-1)%x.n===0?(step-1)+"は "+x.n+" の倍数なので真下へ。":"右斜め上へ進みます。端を越えたら反対側へ。"};
+ if(x.type==="double")return {a:x.board(step===2?x.targets:[]),mark:step?x.targets:[],desc:["1から順に並べます。","各4×4区画の2本の対角線を選びます。","選んだ数字を "+(x.n*x.n+1)+" − x に置換。"][step]};
+ return {a:x.board(step===0?[]:step===1?x.bands:x.targets),mark:step===0?[]:step===1?x.bands:x.targets,desc:["4つの奇数次魔方陣を配置します。","左端 "+x.k+" 列、右端 "+(x.k-1)+" 列を上下交換。縦横の和を合わせます。","左側の小区画の中央行で、左端の交換を取り消し、中央の交換を追加します。"][step]}}
+ function hintText(x,a){if(x.type==="odd")return a.length===0?"最上段の中央に1を置きます。":a.length%x.n===0?"直前の数字は "+x.n+" の倍数。真下へ。":"右斜め上へ。端を越えたら反対側へ。";if(x.type==="double")return "各4×4区画の2本の対角線を選択。";return "左端 "+x.k+" 列と右端 "+(x.k-1)+" 列。ただし左小区画の中央行だけ左端を除き、中央を選びます。"}
+ function renderBoard(x,a,marked=[],play=false,map=false){
+  let grid=$("board"),s=x.sums(a),records=record(x),m=x.m;grid.replaceChildren();grid.style.setProperty("--n",x.n);grid.classList.toggle("map",map);
+  const mark=new Set(marked);
+  function add(tag,txt,cls){let e=document.createElement(tag);e.textContent=txt;e.className=cls;grid.append(e);return e}
+  for(let r=0;r<x.n;r++){for(let c=0;c<x.n;c++){
+    let i=r*x.n+c,can=x.canonical(i),selected=mark.has(can),last=x.type==="odd"&&records.at(-1)===i;
+    let classes=["cell"];if(x.type==="single"){classes.push("q"+(Math.floor(r/m)*2+Math.floor(c/m)));if(r===m)classes.push("cuttop");if(c===m)classes.push("cutleft")}
+    if(x.type==="double"){if(r%4===0&&r>0)classes.push("cuttop");if(c%4===0&&c>0)classes.push("cutleft")}
+    if(selected)classes.push(map?(c<m?"leftmark":"rightmark"):"marked");
+    if(play&&hint&&(x.type==="odd"?x.p[records.length]===i:x.targets.includes(can)&&!records.includes(can)))classes.push("hint");
+    if(play&&wrong===i)classes.push("wrong");if(play&&last)classes.push("last");
+    let v=map?(selected?(r<m?"↓":"↑"):""):(a[i]||"");
+    let el=add(play?"button":"div",v,classes.join(" "));
+    if(play){el.type="button";el.dataset.i=i;el.setAttribute("aria-label",(r+1)+"行"+(c+1)+"列 "+(a[i]||"空欄"));el.onclick=()=>move(i)}
+  }
+  let sum=add("span",map||!showSums?"":s.rows[r],"sum"+(s.rows[r]===x.goal?" good":""));sum.setAttribute("aria-label","行の和");
+  }for(let c=0;c<x.n;c++)add("span",map||!showSums?"":s.cols[c],"sum"+(s.cols[c]===x.goal?" good":""));add("span","","sum");
+  text("diags",map||!showSums?"":"対角線 ↘ "+s.d[0]+"　↙ "+s.d[1]+"　／　目標 "+x.goal);
+ }
+ function render(){
+  let x=model(n),a=record(x),complete=a.length===x.all.length&&x.valid(x.board(a));
+  put("sizes",...sizes.map(s=>{let y=model(s),r=record(y),b=button(s+"×"+s+(r.length===y.all.length?" ✓":""),()=>select(s),s===n?"active":"");b.setAttribute("aria-pressed",s===n);return b}));
+  put("modes",...[["practice","練習"],["demo","手順実演"],["guide","構成法の解説"],["rules","交換位置の一般規則"]].map(([v,l])=>button(l,()=>setMode(v),mode===v?"active":"")));
+  $("sizes").hidden=mode==="rules"||mode==="guide";$("game").hidden=mode==="guide";$("guide").hidden=mode!=="guide";$("rulesizes").hidden=mode!=="rules";$("sumToggle").hidden=mode==="rules";
+  let actions=[],description="",title="",meta="";
+  if(mode==="guide"){renderGuide();return}
+  if(mode==="rules"){
+    x=model(ruleN);put("rulesizes",...[6,10,14,18,22,26].map(s=>button(s+"×"+s,()=>{ruleN=s;render()},s===ruleN?"active":"")));
+    title="交換位置の一般規則";meta=ruleN+"×"+ruleN+" · "+x.targets.length+"組";
+    renderBoard(x,x.initial,x.targets,false,true);
+    description="左端 "+x.k+" 列（青）、右端 "+(x.k-1)+" 列（橙）を上下交換。左側小区画の中央行では左端のマスを外し、代わりに小区画の中央を選びます。m = n/2 = "+x.m+"、k = (n−2)/4 = "+x.k+"。交換組数 m(2k−1) = "+x.targets.length+"。";
+    actions=[button("この次数を実演",()=>{n=ruleN;setMode("demo")},"primary")];if(sizes.includes(ruleN))actions.push(button("この次数を練習",()=>{n=ruleN;setMode("practice")}));
+  }else if(mode==="demo"){
+    let d=stepData(x);renderBoard(x,d.a,d.mark);title=n+"×"+n+" · "+methods[x.type];meta="手順 "+step+" / "+stepMax(x);description=d.desc;
+    if(step===stepMax(x))description+=" 完成。すべてのラインを検証済みです。";
+    actions=[button("最初",()=>{step=0;render()},"",step===0),button("前へ",()=>{step--;render()},"",step===0),button("次へ",()=>{step++;render()},"primary",step===stepMax(x)),button("完成形",()=>{step=stepMax(x);render()},"",step===stepMax(x)),button("練習へ",()=>{if(!sizes.includes(n))n=6;setMode("practice")})];
+  }else{
+    renderBoard(x,x.board(a),a,true);title=n+"×"+n+" · "+methods[x.type];meta=a.length+" / "+x.all.length+"　・　目標 "+x.goal;
+    description=complete?"完成！ すべての行・列・対角線の和が "+x.goal+" です。":msg||(hint?hintText(x,a):x.type==="odd"?(a.length+1)+" を置くマスを選択。":x.type==="double"?"補数に置き換えるマスを選択。":"上下で交換するマスを選択。相手の数字も同時に交換されます。");
+    actions=[button("やり直す",reset),button("1手戻す",undo,"",!a.length),button(hint?"ヒントを隠す":"ヒント",()=>{hint=!hint;wrong=-1;msg="";render()},"",complete),button("手順を見る",()=>setMode("demo")),button("次の魔方陣",()=>select(sizes[(sizes.indexOf(n)+1)%sizes.length]),"primary")];
+  }
+  text("boardtitle",title);text("meta",meta);text("message",description);$("message").className=mode==="practice"&&wrong>=0?"notice error":"notice";put("actions",...actions);
+  $("progress").hidden=mode!=="practice";$("progress").value=a.length;$("progress").max=x.all.length;
+  $("legend").hidden=mode!=="rules";
+ }
+ function renderGuide(){
+  $("guide").innerHTML='<h2>構成法の地図</h2><p>通常の魔方陣は 1〜n² を重複なく使い、縦・横・2本の対角線の和を M = n(n²+1)/2 にそろえます。2×2 は存在しません。1×1 は自明です。</p><div class="guidegrid"><article><h3>奇数次 · シャム法</h3><p>3, 5, 7, 9 …</p><ol><li>最上段の中央に1。</li><li>次は右斜め上。端を越えたら反対側。</li><li>nの倍数の直後は真下へ。</li></ol><p>本質：周期的な移動規則。標準構成では中央が (n²+1)/2、点対称の和が n²+1。</p><div id="godd"></div></article><article><h3>二重偶数次 · 補数反転法</h3><p>4, 8, 12, 16 …</p><ol><li>1からn²まで左上から順に配置。</li><li>4×4区画ごとに2本の対角線を選ぶ。</li><li>選んだ x を n²+1−x に置換。</li></ol><p>本質：補数による変換。各行・列の反転位置は対称で、数字の過不足を相殺する。</p><div id="gdouble"></div></article><article><h3>単偶数次 · ストレイチー法</h3><p>6, 10, 14, 18 …</p><ol><li>m=n/2 のシャム方陣を4つ用意。</li><li>左上 +0、右上 +2m²、左下 +3m²、右下 +m²。</li><li>左端 k 列、右端 k−1 列を上下交換（k=(n−2)/4）。</li><li>左側区画の中央行は左端の交換を取り消し、中央を交換。</li></ol><p>本質：分割・合成・補正。上半分の行は m³ 不足する。左交換 a、右交換 b とすると 3m²a−m²b=m³、すなわち 3a−b=m。a=k、b=k−1 で成立。列の和を保存しつつ行を補正し、最後に対角線を補正する。</p><div id="gsingle"></div></article></div><h2>構成法と求解法</h2><p>構成法は条件を満たす一例を生成する方法。求解法は与えられた手掛かりから解を特定する方法。例えば一般の魔方陣は連立方程式と整数・重複禁止制約によって記述できる。構成法の性質と魔方陣一般の性質は区別する必要がある。</p>';
+  for(let [id,ss] of [["godd",[3,5,7]],["gdouble",[4,8]],["gsingle",[6,10]]])put(id,...ss.map(s=>button(s+"×"+s+" 実演",()=>{n=s;setMode("demo")},"small")));
+  $("gsingle").append(button("交換位置の一般規則",()=>setMode("rules"),"small primary"));
+ }
+ $("sumToggle").onclick=()=>{showSums=!showSums;text("sumToggle",showSums?"和を隠す":"和を表示");render()};
+ document.addEventListener("keydown",e=>{if(mode!=="demo"||e.altKey||e.ctrlKey||e.metaKey)return;let max=stepMax(model(n));if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();step=Math.max(0,Math.min(max,step+(e.key==="ArrowRight"?1:-1)));render()}});
+ render();
+})();
+</script></body></html>
